@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "C:\Users\Laxman\Downloads\Adarsh Project\real-mart-master - Copy\real-mart-master - Copy\test_emp.py", line 16, in <module>
+    employee.bill_window(root)
+  File "C:\Users\Laxman\Downloads\Adarsh Project\real-mart-master - Copy\real-mart-master - Copy\employee.py", line 437, in __init__
+    self.button9 = Button(row_btns, text="Remove", command=self.remove_product)
+                                                           ^^^^^^^^^^^^^^^^^^^
+AttributeError: 'bill_window' object has no attribute 'remove_product'

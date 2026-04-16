@@ -1,0 +1,13 @@
+product_id,product_name,product_cat,stock,mrp,cost_price,vendor_phn
+1,Organic Bananas 1 dozen,Fresh Fruits,75,65,45,9876543210
+2,Seasonal Papaya 1 pc,Fresh Fruits,40,55,38,9876543210
+3,Red Capsicum 250g,Fresh Vegetables,55,78,52,9876543210
+4,English Cucumber 500g,Fresh Vegetables,60,48,30,9876543210
+5,Organic Carrots 500g,Fresh Vegetables,70,42,26,9876543210
+6,Mint Leaves 1 bunch,Leafy & Herbs,45,22,10,9876543210
+7,Free-range Eggs 6 pc,Dairy,90,95,70,9876543210
+8,Artisan Paneer 200g,Dairy,35,120,85,9876543210
+9,Multigrain Loaf,Bakery,30,75,50,9876543210
+10,Jaggery Powder 500g,Staples,50,110,78,9876543210
+11,Organic Honey 250g,Staples,40,285,195,9876543210
+12,Sparkling Lemon Drink 750ml,Beverages,65,85,55,9876543210
