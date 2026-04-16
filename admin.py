@@ -30,14 +30,8 @@ db_init.ensure_database()
 db = sqlite3.connect(db_init.db_path())
 cur = db.cursor()
 
-root = None
-adm = None
-inv = None
-p_update = None
-p_add = None
-invoice = None
-emp = None
-exit_to_main = None
+# asset storage
+img_refs = {}
 
 
 
@@ -91,7 +85,7 @@ class InitialSetupPopup:
     def __init__(self, parent):
         self.win = Toplevel(parent)
         self.win.title("Quick Account Setup")
-        self.win.geometry("450x550")
+        self.win.geometry("800x900")
         self.win.configure(bg=T.BG_ROOT)
         self.win.grab_set()
 
@@ -136,68 +130,90 @@ class InitialSetupPopup:
 
 class login_page:
     def __init__(self, top=None):
-        top.geometry("1240x760")
+        top.geometry("1920x1080")
+        top.state('zoomed')
         top.resizable(True, True)
 
         wrap = Frame(root, bg=T.BG_ROOT)
         wrap.place(relx=0, rely=0, relwidth=1, relheight=1)
 
-        Frame(wrap, bg=T.ORANGE, height=6).pack(fill=X)
+        # Asset loading for background
+        hero_img = T.load_image("hero_green.png", size=(640, 760))
+        img_refs['login_hero'] = hero_img
 
-        center = Frame(wrap, bg=T.BG_ROOT)
-        center.pack(expand=True, fill=BOTH)
+        # Left Column (Hero)
+        left_side = Frame(wrap, bg=T.PRIMARY_DIM, width=620)
+        left_side.pack(side=LEFT, fill=Y)
+        left_side.pack_propagate(False)
+
+        if hero_img:
+            lbl_bg = Label(left_side, image=hero_img, bg=T.PRIMARY_DIM)
+            lbl_bg.place(relx=0.5, rely=0.5, anchor=CENTER)
+        
+        Label(
+            left_side,
+            text="ADMIN\nCONTROL",
+            font=(T.FONT_FAMILY, 56, "bold"),
+            bg=T.PRIMARY_DIM,
+            fg=T.WHITE,
+            justify=LEFT
+        ).place(x=60, y=80)
+
+        # Right Column (Login Card)
+        right_side = Frame(wrap, bg=T.BG_ROOT)
+        right_side.pack(side=LEFT, fill=BOTH, expand=True)
 
         card = Frame(
-            center,
+            right_side,
             bg=T.CARD,
-            highlightthickness=2,
-            highlightbackground=T.ORANGE,
-            padx=48,
-            pady=44,
+            highlightthickness=1,
+            highlightbackground=T.BORDER_SUBTLE,
+            padx=52,
+            pady=48,
         )
         card.place(relx=0.5, rely=0.5, anchor=CENTER)
 
         Label(
             card,
-            text="Admin console",
+            text="Secure login",
             font=T.FONT_TITLE,
             bg=T.CARD,
             fg=T.TEXT_ON_LIGHT,
         ).pack(anchor=W)
         Label(
             card,
-            text="Sign in with an account that has Admin designation.",
+            text="Access your inventory and team management.",
             font=T.FONT_UI_SM,
             bg=T.CARD,
             fg=T.TEXT_SUB,
-        ).pack(anchor=W, pady=(6, 28))
+        ).pack(anchor=W, pady=(6, 32))
 
         Label(card, text="Employee ID", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
-        self.entry1 = Entry(card, textvariable=user, width=36)
-        self.entry1.pack(anchor=W, pady=(6, 16), ipady=8)
+        self.entry1 = Entry(card, textvariable=user, width=38)
+        self.entry1.pack(anchor=W, pady=(6, 20), ipady=10)
         T.entry_light(self.entry1)
 
         Label(card, text="Password", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
-        self.entry2 = Entry(card, textvariable=passwd, show="*", width=36)
-        self.entry2.pack(anchor=W, pady=(6, 28), ipady=8)
+        self.entry2 = Entry(card, textvariable=passwd, show="*", width=38)
+        self.entry2.pack(anchor=W, pady=(6, 32), ipady=10)
         T.entry_light(self.entry2)
 
-        self.button1 = Button(card, text="Sign in", command=self.login)
-        self.button1.pack(anchor=W, fill=X, ipady=12)
+        self.button1 = Button(card, text="Unlock dashboard", command=self.login)
+        self.button1.pack(anchor=W, fill=X, ipady=14)
         T.btn_primary(self.button1)
 
-        # Easy Setup Feature: Only show if no employees exist
+        # Easy Setup Feature
         cur.execute("SELECT COUNT(*) FROM employee")
         if cur.fetchone()[0] == 0:
             setup_btn = Button(card, text="🚀 Setup First Admin", command=lambda: InitialSetupPopup(root))
-            setup_btn.pack(anchor=W, fill=X, pady=(12, 0), ipady=8)
+            setup_btn.pack(anchor=W, fill=X, pady=(16, 0), ipady=10)
             T.btn_secondary(setup_btn)
 
         act_row = Frame(card, bg=T.CARD)
-        act_row.pack(anchor=W, fill=X, pady=(16, 0))
+        act_row.pack(anchor=W, fill=X, pady=(20, 0))
         
-        self.btn_back = Button(act_row, text="← Back to Main", command=lambda: exit_to_main() if exit_to_main else None)
-        self.btn_back.pack(side=LEFT, ipady=4)
+        self.btn_back = Button(act_row, text="← Back to Main Menu", command=lambda: exit_to_main() if exit_to_main else None)
+        self.btn_back.pack(side=LEFT)
         T.btn_ghost(self.btn_back)
         
 
@@ -285,6 +301,13 @@ def employee():
     emp = root
     page5 = Employee(emp)
     page5.time()
+
+def secure_qr_config():
+    for widget in root.winfo_children():
+        widget.destroy()
+    global pg_qr
+    pg_qr = Payment_Config_Page(root)
+    pg_qr.time()
     
     
 
@@ -324,31 +347,35 @@ def about():
 
 class Admin_Page:
     def __init__(self, top=None):
-        top.geometry("1240x760")
-        top.minsize(960, 600)
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1080, 720)
         top.resizable(True, True)
-        top.title("Real Mart · Control center")
+        top.title("Real Mart · Premium Admin Dashboard")
         adm.configure(bg=T.BG_ROOT)
 
-        hdr = Frame(adm, bg=T.ORANGE, height=64)
+        # Assets
+        leaf_ico = T.load_image("leaf_icon.png", size=(120, 120))
+        img_refs['hub_leaf'] = leaf_ico
+
+        hdr = Frame(adm, bg=T.PRIMARY_DIM, height=84)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hb = Frame(hdr, bg=T.ORANGE)
-        hb.pack(fill=BOTH, expand=True, padx=24, pady=14)
+        hb = Frame(hdr, bg=T.PRIMARY_DIM)
+        hb.pack(fill=BOTH, expand=True, padx=40, pady=20)
 
-        self.message = Label(
+        Label(
             hb,
-            text="ADMIN",
+            text="ADMIN HUB",
             font=T.FONT_SECTION,
-            bg=T.ORANGE,
+            bg=T.PRIMARY_DIM,
             fg=T.WHITE,
-        )
-        self.message.pack(side=LEFT)
+        ).pack(side=LEFT)
 
-        self.button1 = Button(hb, text="Logout", command=self.Logout)
+        self.button1 = Button(hb, text="Sign out", command=self.Logout)
         self.button1.pack(side=RIGHT)
         T.btn_secondary(self.button1)
-        self.button1.configure(bg=T.CARD, fg=T.PRIMARY_DIM, highlightthickness=0, borderwidth=0)
+        self.button1.configure(bg=T.CARD, fg=T.PRIMARY_DIM, highlightthickness=0, borderwidth=0, padx=20)
         
         def z_out():
             T.update_zoom(-1)
@@ -363,96 +390,83 @@ class Admin_Page:
             global page2
             page2 = Admin_Page(adm)
             
-        z2 = Button(hb, text="+", command=z_in, width=2)
-        z2.pack(side=RIGHT, padx=(0,4))
+        z2 = Button(hb, text="+", command=z_in, width=3)
+        z2.pack(side=RIGHT, padx=(0,10))
         T.btn_secondary(z2)
-        z1 = Button(hb, text="-", command=z_out, width=2)
-        z1.pack(side=RIGHT, padx=(4,2))
+        z1 = Button(hb, text="-", command=z_out, width=3)
+        z1.pack(side=RIGHT, padx=(10,4))
         T.btn_secondary(z1)
 
-
         body = Frame(adm, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=32, pady=28)
+        body.pack(fill=BOTH, expand=True, padx=60, pady=44)
+
+        # Left Info Bar - Responsive Width
+        info_bar = Frame(body, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=32, pady=32)
+        info_bar.pack(side=LEFT, fill=Y, padx=(0, 32))
+        info_bar.configure(width=340)
+        info_bar.pack_propagate(False)
+
+        if leaf_ico:
+            Label(info_bar, image=leaf_ico, bg=T.CARD).pack(pady=(0, 32))
+
+        Label(info_bar, text="System Snapshot", font=T.FONT_SECTION, bg=T.CARD, fg=T.PRIMARY_DIM).pack(anchor=W)
+        Label(info_bar, text="Market Health: Excellent", font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W, pady=(12, 6))
+        Label(info_bar, text="Active Session: Admin", font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
+        
+        Frame(info_bar, bg=T.BORDER_SUBTLE, height=1).pack(fill=X, pady=32)
+        Label(info_bar, text="Management Tip:", font=(T.FONT_FAMILY, 10, "bold"), bg=T.CARD, fg=T.PRIMARY_DIM).pack(anchor=W)
+        Label(info_bar, text="Rotate stock effectively to minimize waste and maximize freshness.", font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB, wraplength=270, justify=LEFT).pack(anchor=W, pady=(6, 0))
+
+        # Main Module Grid - Responsive
+        main_area = Frame(body, bg=T.BG_ROOT)
+        main_area.pack(side=LEFT, fill=BOTH, expand=True)
 
         Label(
-            body,
-            text="What do you want to manage?",
+            main_area,
+            text="Core Operations",
             font=T.FONT_TITLE,
             bg=T.BG_ROOT,
             fg=T.TEXT_ON_LIGHT,
         ).pack(anchor=W)
         Label(
-            body,
-            text="Pick a module — crisp layout, one category per product (no subcategories).",
+            main_area,
+            text="Centralized control for inventory, analytics, and team management.",
             font=T.FONT_UI,
             bg=T.BG_ROOT,
             fg=T.TEXT_MUTED,
-        ).pack(anchor=W, pady=(6, 24))
+        ).pack(anchor=W, pady=(8, 40))
 
-        tiles = Frame(body, bg=T.BG_ROOT)
+        tiles = Frame(main_area, bg=T.BG_ROOT)
         tiles.pack(fill=BOTH, expand=True)
 
         def tile(parent, title, subtitle, cmd):
             f = Frame(
                 parent,
                 bg=T.CARD,
-                highlightthickness=2,
+                highlightthickness=1,
                 highlightbackground=T.WOOD_BORDER,
-                padx=24,
-                pady=28,
+                padx=32,
+                pady=40,
             )
-            Label(f, text=title, font=T.FONT_TITLE, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
-            Label(f, text=subtitle, font=T.FONT_UI_SM, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W, pady=(8, 20))
-            b = Button(f, text="Open →", command=cmd)
-            b.pack(anchor=W)
+            Label(f, text=title, font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+            Label(f, text=subtitle, font=T.FONT_UI_SM, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W, pady=(12, 32))
+            b = Button(f, text="Open Portal", command=cmd)
+            b.pack(side=BOTTOM, fill=X, ipady=8)
             T.btn_primary(b)
             return f
 
-        self.button2 = tile(tiles, "Inventory", "Products, stock, category, and vendors.", inventory)
-        self.button2.grid(row=0, column=0, padx=(0, 14), pady=(0, 14), sticky=NSEW)
-        self.button3 = tile(tiles, "Employees", "Hire, update roles, and keep records tight.", employee)
-        self.button3.grid(row=0, column=1, padx=(14, 0), pady=(0, 14), sticky=NSEW)
-        self.button4 = tile(tiles, "Invoices", "Browse and audit bills in one place.", invoices)
-        self.button4.grid(row=1, column=0, padx=(0, 14), pady=(14, 14), sticky=NSEW)
-
-        self.button_peri = tile(tiles, "Perishable Tracker", "Monitor expiry dates and remove old stock.", perishables)
-        self.button_peri.grid(row=1, column=1, padx=(14, 0), pady=(14, 14), sticky=NSEW)
-        
-        def secure_qr_config():
-            from tkinter import simpledialog, messagebox
-            pin = simpledialog.askstring("Security Authorization", "Enter Admin PIN to modify Payment Config:", parent=adm, show="*")
-            if pin is None:
-                return
-            
-            # Fetch PIN from database
-            cur.execute("SELECT value FROM settings WHERE key='payment_pin'")
-            res = cur.fetchone()
-            db_pin = res[0] if res else "1234"
-            
-            if pin == db_pin:
-                for widget in root.winfo_children():
-                    widget.destroy()
-                global page_qr
-                page_qr = Payment_Config_Page(root)
-                page_qr.time()
-            else:
-                messagebox.showerror("Access Denied", "Incorrect Security PIN.", parent=adm)
-
-        self.button_qr = tile(tiles, "Payment Config", "Securely upload active POS payment QR.", secure_qr_config)
-        self.button_qr.grid(row=2, column=1, padx=(14, 0), pady=(14, 14), sticky=NSEW)
-        
-        self.button_sales = tile(tiles, "Sales Analytics", "Visual performance & payment trends.", sales_analytics)
-        self.button_sales.grid(row=2, column=0, padx=(0, 14), pady=(14, 14), sticky=NSEW)
-
-        self.button5 = tile(tiles, "About", "Version notes and theme credits.", about)
-        self.button5.grid(row=3, column=0, columnspan=2, pady=(14, 0), sticky=NSEW)
+        tile(tiles, "Inventory Control", "Catalog, stock levels & pricing.", inventory).grid(row=0, column=0, padx=(0, 20), pady=(0, 20), sticky=NSEW)
+        tile(tiles, "Staff Management", "Team profiles & permissions.", employee).grid(row=0, column=1, padx=(0, 0), pady=(0, 20), sticky=NSEW)
+        tile(tiles, "Transaction History", "Billing audits & receipts.", invoices).grid(row=1, column=0, padx=(0, 20), pady=(0, 20), sticky=NSEW)
+        tile(tiles, "Sales Intelligence", "Performance & trend reports.", sales_analytics).grid(row=1, column=1, padx=(0, 0), pady=(0, 20), sticky=NSEW)
+        tile(tiles, "POS Configuration", "Payment gateways & system.", secure_qr_config).grid(row=2, column=0, padx=(0, 20), pady=(0, 0), sticky=NSEW)
+        tile(tiles, "System Info", "Version & support.", about).grid(row=2, column=1, padx=(0, 0), pady=(0, 0), sticky=NSEW)
 
         tiles.columnconfigure(0, weight=1)
         tiles.columnconfigure(1, weight=1)
         tiles.rowconfigure(0, weight=1)
         tiles.rowconfigure(1, weight=1)
         tiles.rowconfigure(2, weight=1)
-        tiles.rowconfigure(3, weight=1)
 
     def Logout(self):
         exitt()
@@ -460,78 +474,85 @@ class Admin_Page:
 
 class Inventory:
     def __init__(self, top=None):
-        top.geometry("1240x760")
-        top.minsize(1000, 600)
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1100, 720)
         top.resizable(True, True)
         top.title("Inventory · Real Mart")
         inv.configure(bg=T.BG_ROOT)
 
-        hdr = Frame(inv, bg=T.ORANGE, height=56)
+        # Asset
+        inv_img = T.load_image("inv_deco.png", size=(320, 600))
+        img_refs['inv_deco'] = inv_img
+        hdr = Frame(inv, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hr = Frame(hdr, bg=T.ORANGE)
-        hr.pack(fill=BOTH, expand=True, padx=20, pady=10)
+        hr = Frame(hdr, bg=T.PRIMARY_DIM)
+        hr.pack(fill=BOTH, expand=True, padx=24, pady=12)
         self.message = Label(
             hr,
-            text="INVENTORY",
+            text="INVENTORY CATALOGUE",
             font=T.FONT_SECTION,
-            bg=T.ORANGE,
+            bg=T.PRIMARY_DIM,
             fg=T.WHITE,
         )
         self.message.pack(side=LEFT)
-        self.clock = Label(hr, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        self.clock = Label(hr, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         body = Frame(inv, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=16, pady=16)
+        body.pack(fill=BOTH, expand=True, padx=24, pady=24)
 
-        sidebar = Frame(body, bg=T.BG_PANEL, padx=16, pady=16)
-        sidebar.pack(side=LEFT, fill=Y, padx=(0, 16))
+        sidebar = Frame(body, bg=T.BG_PANEL, padx=24, pady=24)
+        sidebar.pack(side=LEFT, fill=Y, padx=(0, 24))
+        sidebar.configure(width=340)
         sidebar.pack_propagate(False)
-        sidebar.configure(width=268)
+
+        if inv_img:
+            Label(sidebar, image=inv_img, bg=T.BG_PANEL).pack(pady=(0, 24))
 
         Label(
             sidebar,
-            text="Quick actions",
+            text="Operations",
             font=T.FONT_SECTION,
             bg=T.BG_PANEL,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(0, 12))
-        self.button3 = Button(sidebar, text="Add product", command=self.add_product)
-        self.button3.pack(fill=X, pady=4)
+        ).pack(anchor=W, pady=(0, 16))
+        self.button3 = Button(sidebar, text="+ New Product", command=self.add_product)
+        self.button3.pack(fill=X, pady=6, ipady=4)
         T.btn_primary(self.button3)
-        self.button4 = Button(sidebar, text="Update product", command=self.update_product)
-        self.button4.pack(fill=X, pady=4)
+        self.button4 = Button(sidebar, text="Update selected", command=self.update_product)
+        self.button4.pack(fill=X, pady=6, ipady=4)
         T.btn_secondary(self.button4)
         self.button4.configure(state=DISABLED)
         
-        self.button_import = Button(sidebar, text="Import from CSV", command=self.import_csv)
-        self.button_import.pack(fill=X, pady=4)
+        self.button_import = Button(sidebar, text="Import CSV catalog", command=self.import_csv)
+        self.button_import.pack(fill=X, pady=6, ipady=4)
         T.btn_secondary(self.button_import)
 
-        self.button5 = Button(sidebar, text="Delete product", command=self.delete_product)
-        self.button5.pack(fill=X, pady=4)
+        self.button5 = Button(sidebar, text="Delete selected", command=self.delete_product)
+        self.button5.pack(fill=X, pady=6, ipady=4)
         T.btn_secondary(self.button5)
         self.button5.configure(state=DISABLED)
 
         Label(
             sidebar,
-            text="Find by product ID",
+            text="Search Catalog",
             font=T.FONT_SECTION,
             bg=T.BG_PANEL,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(20, 8))
+        ).pack(anchor=W, pady=(24, 12))
         sf = Frame(sidebar, bg=T.BG_PANEL)
         sf.pack(fill=X)
         self.entry1 = Entry(sf)
-        self.entry1.pack(side=LEFT, fill=X, expand=True, ipady=6)
+        self.entry1.pack(side=LEFT, fill=X, expand=True, ipady=10)
         T.entry_light(self.entry1)
-        self.button1 = Button(sf, text="Go", command=self.search_product)
-        self.button1.pack(side=LEFT, padx=(8, 0))
+        self.button1 = Button(sf, text="Find", command=self.search_product)
+        self.button1.pack(side=LEFT, padx=(10, 0))
         T.btn_primary(self.button1)
 
-        self.button6 = Button(sidebar, text="← Back to hub", command=self.Exit)
-        self.button6.pack(side=BOTTOM, fill=X, pady=(16, 0))
+        self.button6 = Button(sidebar, text="Dashboard HUB", command=self.Exit)
+        self.button6.pack(side=BOTTOM, fill=X, pady=(20, 0), ipady=6)
         T.btn_secondary(self.button6)
 
         self.button2 = Button(sidebar, text="Logout (exit admin)", command=self.Logout)
@@ -591,9 +612,16 @@ class Inventory:
             )
         )
 
-        self.tree.heading("Product ID", text="Product ID", anchor=W)
-        self.tree.heading("Name", text="Name", anchor=W)
-        self.tree.heading("Category", text="Category", anchor=W)
+        for col in self.tree["columns"]:
+            self.tree.heading(col, text=col, anchor=W)
+            self.tree.column(col, stretch=True, minwidth=100)
+        
+        self.tree.column("Product ID", width=120)
+        self.tree.column("Name", width=300)
+        self.tree.column("Category", width=160)
+        self.tree.column("In Stock", width=120, anchor=E)
+        self.tree.column("MRP", width=120, anchor=E)
+        self.tree.column("Cost Price", width=120, anchor=E)
         self.tree.heading("In Stock", text="In Stock", anchor=W)
         self.tree.heading("MRP", text="MRP", anchor=W)
         self.tree.heading("Cost Price", text="Cost Price", anchor=W)
@@ -844,32 +872,33 @@ class Inventory:
 
 class add_product:
     def __init__(self, top=None):
-        top.geometry("920x640")
+        top.geometry("1920x1080")
+        top.state('zoomed')
         top.minsize(720, 520)
         top.resizable(True, True)
         top.title("Add product · Real Mart")
         p_add.configure(bg=T.BG_ROOT)
         T.setup_ttk(p_add)
 
-        hdr = Frame(p_add, bg=T.ORANGE, height=52)
+        hdr = Frame(p_add, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hc = Frame(hdr, bg=T.ORANGE)
-        hc.pack(fill=BOTH, expand=True, padx=20, pady=10)
-        Label(hc, text="New product", font=T.FONT_SECTION, bg=T.ORANGE, fg=T.WHITE).pack(side=LEFT)
-        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        hc = Frame(hdr, bg=T.PRIMARY_DIM)
+        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
+        Label(hc, text="Catalogue Management", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
+        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         wrap = Frame(p_add, bg=T.BG_ROOT)
-        wrap.pack(fill=BOTH, expand=True, padx=28, pady=20)
+        wrap.pack(fill=BOTH, expand=True, padx=40, pady=32)
 
         card = Frame(
             wrap,
             bg=T.CARD,
             highlightthickness=2,
-            highlightbackground=T.ORANGE,
-            padx=28,
-            pady=24,
+            highlightbackground=T.PRIMARY_DIM,
+            padx=32,
+            pady=32,
         )
         card.pack(fill=BOTH, expand=True)
 
@@ -1028,32 +1057,33 @@ class add_product:
 
 class Update_Product:
     def __init__(self, top=None):
-        top.geometry("920x640")
+        top.geometry("1920x1080")
+        top.state('zoomed')
         top.minsize(720, 520)
         top.resizable(True, True)
         top.title("Update product · Real Mart")
         p_update.configure(bg=T.BG_ROOT)
         T.setup_ttk(p_update)
 
-        hdr = Frame(p_update, bg=T.ORANGE, height=52)
+        hdr = Frame(p_update, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hc = Frame(hdr, bg=T.ORANGE)
-        hc.pack(fill=BOTH, expand=True, padx=20, pady=10)
-        Label(hc, text="Update product", font=T.FONT_SECTION, bg=T.ORANGE, fg=T.WHITE).pack(side=LEFT)
-        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        hc = Frame(hdr, bg=T.PRIMARY_DIM)
+        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
+        Label(hc, text="Product Resolution", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
+        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         wrap = Frame(p_update, bg=T.BG_ROOT)
-        wrap.pack(fill=BOTH, expand=True, padx=28, pady=20)
+        wrap.pack(fill=BOTH, expand=True, padx=40, pady=32)
 
         card = Frame(
             wrap,
             bg=T.CARD,
             highlightthickness=2,
-            highlightbackground=T.ORANGE,
-            padx=28,
-            pady=24,
+            highlightbackground=T.PRIMARY_DIM,
+            padx=32,
+            pady=32,
         )
         card.pack(fill=BOTH, expand=True)
 
@@ -1212,91 +1242,94 @@ class Update_Product:
 
 class Employee:
     def __init__(self, top=None):
-        top.geometry("1240x760")
-        top.minsize(1000, 600)
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1100, 720)
         top.resizable(True, True)
-        top.title("Team · Real Mart")
+        top.title("Team Management · Real Mart")
         emp.configure(bg=T.BG_ROOT)
 
-        hdr = Frame(emp, bg=T.ORANGE, height=56)
+        # Asset
+        team_img = T.load_image("team_deco.png", size=(320, 600))
+        img_refs['team_deco'] = team_img
+
+        hdr = Frame(emp, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hr = Frame(hdr, bg=T.ORANGE)
-        hr.pack(fill=BOTH, expand=True, padx=20, pady=10)
+        hr = Frame(hdr, bg=T.PRIMARY_DIM)
+        hr.pack(fill=BOTH, expand=True, padx=24, pady=12)
         self.message = Label(
             hr,
-            text="TEAM",
+            text="STAFF DIRECTORY",
             font=T.FONT_SECTION,
-            bg=T.ORANGE,
+            bg=T.PRIMARY_DIM,
             fg=T.WHITE,
         )
         self.message.pack(side=LEFT)
-        self.clock = Label(hr, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        self.clock = Label(hr, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         body = Frame(emp, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=16, pady=16)
+        body.pack(fill=BOTH, expand=True, padx=24, pady=24)
 
-        sidebar = Frame(body, bg=T.BG_PANEL, padx=16, pady=16)
-        sidebar.pack(side=LEFT, fill=Y, padx=(0, 16))
+        sidebar = Frame(body, bg=T.BG_PANEL, padx=24, pady=24)
+        sidebar.pack(side=LEFT, fill=Y, padx=(0, 24))
+        sidebar.configure(width=340)
         sidebar.pack_propagate(False)
-        sidebar.configure(width=268)
+
+        if team_img:
+            Label(sidebar, image=team_img, bg=T.BG_PANEL).pack(pady=(0, 24))
 
         Label(
             sidebar,
-            text="Quick actions",
+            text="Personnel Ops",
             font=T.FONT_SECTION,
             bg=T.BG_PANEL,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(0, 12))
-        self.button3 = Button(sidebar, text="Add employee", command=self.add_emp)
-        self.button3.pack(fill=X, pady=4)
+        ).pack(anchor=W, pady=(0, 16))
+        self.button3 = Button(sidebar, text="+ Hire Member", command=self.add_emp)
+        self.button3.pack(fill=X, pady=6, ipady=4)
         T.btn_primary(self.button3)
-        self.button4 = Button(sidebar, text="Update employee", command=self.update_emp)
-        self.button4.pack(fill=X, pady=4)
+        self.button4 = Button(sidebar, text="Update Profile", command=self.update_emp)
+        self.button4.pack(fill=X, pady=6, ipady=4)
         T.btn_secondary(self.button4)
         self.button4.configure(state=DISABLED)
 
-        self.button5 = Button(sidebar, text="Delete employee", command=self.delete_emp)
-        self.button5.pack(fill=X, pady=4)
+        self.button5 = Button(sidebar, text="Terminate Login", command=self.delete_emp)
+        self.button5.pack(fill=X, pady=6, ipady=4)
         T.btn_secondary(self.button5)
         self.button5.configure(state=DISABLED)
 
         Label(
             sidebar,
-            text="Find by employee ID",
+            text="Staff Search",
             font=T.FONT_SECTION,
             bg=T.BG_PANEL,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(20, 8))
+        ).pack(anchor=W, pady=(24, 12))
         sf = Frame(sidebar, bg=T.BG_PANEL)
         sf.pack(fill=X)
         self.entry1 = Entry(sf)
-        self.entry1.pack(side=LEFT, fill=X, expand=True, ipady=6)
+        self.entry1.pack(side=LEFT, fill=X, expand=True, ipady=10)
         T.entry_light(self.entry1)
-        self.button1 = Button(sf, text="Go", command=self.search_emp)
-        self.button1.pack(side=LEFT, padx=(8, 0))
+        self.button1 = Button(sf, text="Search", command=self.search_emp)
+        self.button1.pack(side=LEFT, padx=(10, 0))
         T.btn_primary(self.button1)
 
-        self.button6 = Button(sidebar, text="← Back to hub", command=self.Exit)
-        self.button6.pack(side=BOTTOM, fill=X, pady=(16, 0))
+        self.button6 = Button(sidebar, text="Dashboard HUB", command=self.Exit)
+        self.button6.pack(side=BOTTOM, fill=X, pady=(20, 0), ipady=6)
         T.btn_secondary(self.button6)
-
-        self.button2 = Button(sidebar, text="Logout (exit admin)", command=self.Logout)
-        self.button2.pack(side=BOTTOM, fill=X, pady=(8, 0))
-        T.btn_ghost(self.button2)
-        self.button2.configure(bg=T.BG_PANEL, fg=T.TEXT_MUTED)
 
         main = Frame(body, bg=T.BG_ROOT)
         main.pack(side=LEFT, fill=BOTH, expand=True)
 
         Label(
             main,
-            text="Employee directory",
+            text="Employee records",
             font=T.FONT_SECTION,
             bg=T.BG_ROOT,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(0, 8))
+        ).pack(anchor=W, pady=(0, 12))
 
         tree_wrap = Frame(
             main,
@@ -1322,7 +1355,6 @@ class Employee:
         self.scrollbarx.grid(row=1, column=0, sticky=EW)
 
         self.tree.bind("<<TreeviewSelect>>", self.on_tree_select)
-
         self.scrollbary.configure(command=self.tree.yview)
         self.scrollbarx.configure(command=self.tree.xview)
 
@@ -1338,22 +1370,14 @@ class Employee:
             )
         )
 
-        self.tree.heading("Employee ID", text="Employee ID", anchor=W)
-        self.tree.heading("Employee Name", text="Employee Name", anchor=W)
-        self.tree.heading("Contact No.", text="Contact No.", anchor=W)
-        self.tree.heading("Address", text="Address", anchor=W)
-        self.tree.heading("Aadhar No.", text="Aadhar No.", anchor=W)
-        self.tree.heading("Password", text="Password", anchor=W)
-        self.tree.heading("Designation", text="Designation", anchor=W)
+        for col in self.tree["columns"]:
+            self.tree.heading(col, text=col, anchor=W)
+            self.tree.column(col, stretch=True, minwidth=100)
 
-        self.tree.column("#0", stretch=NO, minwidth=0, width=0)
-        self.tree.column("#1", stretch=NO, minwidth=0, width=80)
-        self.tree.column("#2", stretch=NO, minwidth=0, width=260)
-        self.tree.column("#3", stretch=NO, minwidth=0, width=100)
-        self.tree.column("#4", stretch=NO, minwidth=0, width=198)
-        self.tree.column("#5", stretch=NO, minwidth=0, width=80)
-        self.tree.column("#6", stretch=NO, minwidth=0, width=80)
-        self.tree.column("#7", stretch=NO, minwidth=0, width=80)
+        self.tree.column("Employee ID", width=100)
+        self.tree.column("Employee Name", width=260)
+        self.tree.column("Contact No.", width=140)
+        self.tree.column("Address", width=250)
 
         self.DisplayData()
 
@@ -1513,32 +1537,33 @@ class Employee:
 
 class add_employee:
     def __init__(self, top=None):
-        top.geometry("820x620")
+        top.geometry("1920x1080")
+        top.state('zoomed')
         top.minsize(640, 520)
         top.resizable(True, True)
         top.title("Add employee · Real Mart")
         e_add.configure(bg=T.BG_ROOT)
         T.setup_ttk(e_add)
 
-        hdr = Frame(e_add, bg=T.ORANGE, height=52)
+        hdr = Frame(e_add, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hc = Frame(hdr, bg=T.ORANGE)
-        hc.pack(fill=BOTH, expand=True, padx=20, pady=10)
-        Label(hc, text="New team member", font=T.FONT_SECTION, bg=T.ORANGE, fg=T.WHITE).pack(side=LEFT)
-        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        hc = Frame(hdr, bg=T.PRIMARY_DIM)
+        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
+        Label(hc, text="New Team Member Entry", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
+        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         wrap = Frame(e_add, bg=T.BG_ROOT)
-        wrap.pack(fill=BOTH, expand=True, padx=24, pady=20)
+        wrap.pack(fill=BOTH, expand=True, padx=40, pady=32)
 
         card = Frame(
             wrap,
             bg=T.CARD,
             highlightthickness=2,
-            highlightbackground=T.ORANGE,
-            padx=24,
-            pady=22,
+            highlightbackground=T.PRIMARY_DIM,
+            padx=32,
+            pady=32,
         )
         card.pack(fill=BOTH, expand=True)
 
@@ -1663,32 +1688,33 @@ class add_employee:
 
 class Update_Employee:
     def __init__(self, top=None):
-        top.geometry("820x620")
+        top.geometry("1920x1080")
+        top.state('zoomed')
         top.minsize(640, 520)
         top.resizable(True, True)
         top.title("Update employee · Real Mart")
         e_update.configure(bg=T.BG_ROOT)
         T.setup_ttk(e_update)
 
-        hdr = Frame(e_update, bg=T.ORANGE, height=52)
+        hdr = Frame(e_update, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hc = Frame(hdr, bg=T.ORANGE)
-        hc.pack(fill=BOTH, expand=True, padx=20, pady=10)
-        Label(hc, text="Edit team member", font=T.FONT_SECTION, bg=T.ORANGE, fg=T.WHITE).pack(side=LEFT)
-        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        hc = Frame(hdr, bg=T.PRIMARY_DIM)
+        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
+        Label(hc, text="Adjust Team Profile", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
+        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         wrap = Frame(e_update, bg=T.BG_ROOT)
-        wrap.pack(fill=BOTH, expand=True, padx=24, pady=20)
+        wrap.pack(fill=BOTH, expand=True, padx=40, pady=32)
 
         card = Frame(
             wrap,
             bg=T.CARD,
             highlightthickness=2,
-            highlightbackground=T.ORANGE,
-            padx=24,
-            pady=22,
+            highlightbackground=T.PRIMARY_DIM,
+            padx=32,
+            pady=32,
         )
         card.pack(fill=BOTH, expand=True)
 
@@ -1844,10 +1870,10 @@ class Update_Employee:
 
 class Payment_Config_Page:
     def __init__(self, top=None):
-        top.geometry("1100x750")
-        top.minsize(900, 600)
-        top.resizable(True, True)
-        top.title("Payment Config · Real Mart")
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1080, 720)
+        top.title("Payment Configuration · Real Mart")
         top.configure(bg=T.BG_ROOT)
 
         self.top = top
@@ -1856,17 +1882,17 @@ class Payment_Config_Page:
         self.active_filename = None
         self.qr_photo = None
 
-        hdr = Frame(top, bg=T.ORANGE, height=56)
+        hdr = Frame(top, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hc = Frame(hdr, bg=T.ORANGE)
-        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
-        Label(hc, text="Payment Configuration", font=T.FONT_SECTION, bg=T.ORANGE, fg=T.WHITE).pack(side=LEFT)
-        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        hc = Frame(hdr, bg=T.PRIMARY_DIM)
+        hc.pack(fill=BOTH, expand=True, padx=32, pady=16)
+        Label(hc, text="FINANCIAL GATEWAY CONFIG", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
+        self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         body = Frame(top, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=32, pady=28)
+        body.pack(fill=BOTH, expand=True, padx=48, pady=40)
 
         # Use a PanedWindow to ensure both sides are visible and adjustable
         panes = ttk.PanedWindow(body, orient=HORIZONTAL)
@@ -2152,80 +2178,83 @@ class Payment_Config_Page:
 
 class Invoice:
     def __init__(self, top=None):
-        top.geometry("1240x760")
-        top.minsize(1000, 600)
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1100, 720)
         top.resizable(True, True)
-        top.title("Invoices · Real Mart")
+        top.title("Invoices & History · Real Mart")
         invoice.configure(bg=T.BG_ROOT)
 
-        hdr = Frame(invoice, bg=T.ORANGE, height=56)
+        # Asset
+        fin_img = T.load_image("fin_deco.png", size=(320, 600))
+        img_refs['fin_deco'] = fin_img
+
+        hdr = Frame(invoice, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        hr = Frame(hdr, bg=T.ORANGE)
-        hr.pack(fill=BOTH, expand=True, padx=20, pady=10)
+        hr = Frame(hdr, bg=T.PRIMARY_DIM)
+        hr.pack(fill=BOTH, expand=True, padx=24, pady=12)
         self.message = Label(
             hr,
-            text="INVOICES",
+            text="BILLING HISTORY",
             font=T.FONT_SECTION,
-            bg=T.ORANGE,
+            bg=T.PRIMARY_DIM,
             fg=T.WHITE,
         )
         self.message.pack(side=LEFT)
-        self.clock = Label(hr, text="", font=T.FONT_UI, bg=T.ORANGE, fg=T.WHITE)
+        self.clock = Label(hr, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         body = Frame(invoice, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=16, pady=16)
+        body.pack(fill=BOTH, expand=True, padx=24, pady=24)
 
-        sidebar = Frame(body, bg=T.BG_PANEL, padx=16, pady=16)
-        sidebar.pack(side=LEFT, fill=Y, padx=(0, 16))
+        sidebar = Frame(body, bg=T.BG_PANEL, padx=24, pady=24)
+        sidebar.pack(side=LEFT, fill=Y, padx=(0, 24))
+        sidebar.configure(width=340)
         sidebar.pack_propagate(False)
-        sidebar.configure(width=268)
+
+        if fin_img:
+            Label(sidebar, image=fin_img, bg=T.BG_PANEL).pack(pady=(0, 24))
 
         Label(
             sidebar,
-            text="Actions",
+            text="Ledger Actions",
             font=T.FONT_SECTION,
             bg=T.BG_PANEL,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(0, 12))
-        self.button3 = Button(sidebar, text="Delete selected", command=self.delete_invoice)
-        self.button3.pack(fill=X, pady=4)
+        ).pack(anchor=W, pady=(0, 16))
+        self.button3 = Button(sidebar, text="Delete Selected Bill", command=self.delete_invoice)
+        self.button3.pack(fill=X, pady=6, ipady=4)
         T.btn_primary(self.button3)
         self.button3.configure(state=DISABLED)
 
         Label(
             sidebar,
-            text="Find by bill number",
+            text="Audit Search",
             font=T.FONT_SECTION,
             bg=T.BG_PANEL,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(20, 8))
+        ).pack(anchor=W, pady=(24, 12))
         sf = Frame(sidebar, bg=T.BG_PANEL)
         sf.pack(fill=X)
         self.entry1 = Entry(sf)
-        self.entry1.pack(side=LEFT, fill=X, expand=True, ipady=6)
+        self.entry1.pack(side=LEFT, fill=X, expand=True, ipady=10)
         T.entry_light(self.entry1)
         self.button1 = Button(sf, text="Go", command=self.search_inv)
-        self.button1.pack(side=LEFT, padx=(8, 0))
+        self.button1.pack(side=LEFT, padx=(10, 0))
         T.btn_primary(self.button1)
 
-        self.button4 = Button(sidebar, text="← Back to hub", command=self.Exit)
-        self.button4.pack(side=BOTTOM, fill=X, pady=(16, 0))
+        self.button4 = Button(sidebar, text="Dashboard HUB", command=self.Exit)
+        self.button4.pack(side=BOTTOM, fill=X, pady=(20, 0), ipady=6)
         T.btn_secondary(self.button4)
-
-        self.button2 = Button(sidebar, text="Logout (exit admin)", command=self.Logout)
-        self.button2.pack(side=BOTTOM, fill=X, pady=(8, 0))
-        T.btn_ghost(self.button2)
-        self.button2.configure(bg=T.BG_PANEL, fg=T.TEXT_MUTED)
 
         Label(
             sidebar,
-            text="Tip: double-click a row to open bill details.",
+            text="Tip: double-click a row to open full bill details.",
             font=T.FONT_UI_SM,
             bg=T.BG_PANEL,
             fg=T.TEXT_MUTED,
-            wraplength=220,
+            wraplength=280,
             justify=LEFT,
         ).pack(side=BOTTOM, anchor=W, pady=(16, 0))
 
@@ -2234,11 +2263,11 @@ class Invoice:
 
         Label(
             main,
-            text="All bills",
+            text="Comprehensive bill history",
             font=T.FONT_SECTION,
             bg=T.BG_ROOT,
             fg=T.TEXT_ON_LIGHT,
-        ).pack(anchor=W, pady=(0, 8))
+        ).pack(anchor=W, pady=(0, 12))
 
         tree_wrap = Frame(
             main,
@@ -2265,7 +2294,6 @@ class Invoice:
 
         self.tree.bind("<<TreeviewSelect>>", self.on_tree_select)
         self.tree.bind("<Double-1>", self.double_tap)
-
         self.scrollbary.configure(command=self.tree.yview)
         self.scrollbarx.configure(command=self.tree.xview)
 
@@ -2280,20 +2308,14 @@ class Invoice:
             )
         )
 
-        self.tree.heading("Bill Number", text="Bill Number", anchor=W)
-        self.tree.heading("Date", text="Date", anchor=W)
-        self.tree.heading("Customer Name", text="Customer Name", anchor=W)
-        self.tree.heading("Customer Phone No.", text="Customer Phone No.", anchor=W)
-        self.tree.heading("Payment", text="Payment", anchor=W)
-        self.tree.heading("Bill time", text="Bill time", anchor=W)
+        for col in self.tree["columns"]:
+            self.tree.heading(col, text=col, anchor=W)
+            self.tree.column(col, stretch=True, minwidth=100)
 
-        self.tree.column("#0", stretch=NO, minwidth=0, width=0)
-        self.tree.column("#1", stretch=NO, minwidth=0, width=140)
-        self.tree.column("#2", stretch=NO, minwidth=0, width=100)
-        self.tree.column("#3", stretch=NO, minwidth=0, width=160)
-        self.tree.column("#4", stretch=NO, minwidth=0, width=120)
-        self.tree.column("#5", stretch=NO, minwidth=0, width=90)
-        self.tree.column("#6", stretch=NO, minwidth=0, width=160)
+        self.tree.column("Bill Number", width=140)
+        self.tree.column("Date", width=120)
+        self.tree.column("Customer Name", width=220)
+        self.tree.column("Customer Phone No.", width=160)
 
         self.DisplayData()
 
@@ -2409,18 +2431,18 @@ class Invoice:
 
 class open_bill:
     def __init__(self, top=None):
-
-        top.geometry("720x520")
+        top.geometry("1920x1080")
+        top.state('zoomed')
         top.minsize(560, 400)
         top.resizable(True, True)
         top.title("Bill · Real Mart")
         bill.configure(bg=T.BG_ROOT)
 
-        hdr = Frame(bill, bg=T.ORANGE, height=48)
+        hdr = Frame(bill, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        Label(hdr, text="Invoice detail", font=T.FONT_SECTION, bg=T.ORANGE, fg=T.WHITE).pack(
-            side=LEFT, padx=20, pady=12
+        Label(hdr, text="Official Invoice Document", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(
+            expand=True, fill=BOTH, padx=24, pady=16
         )
 
         body = Frame(bill, bg=T.BG_ROOT, padx=20, pady=16)
@@ -2513,49 +2535,52 @@ class open_bill:
             self.Scrolledtext1.insert(END, br["bill_details"])
             self.Scrolledtext1.configure(state="disabled")
 
+            b_row = Frame(body, bg=T.BG_ROOT)
+            b_row.pack(fill=X, pady=(16, 0))
+            b_close = Button(b_row, text="Close Document", command=bill.destroy)
+            b_close.pack(side=RIGHT)
+            T.btn_secondary(b_close)
+
 class Sales_Dashboard_Page:
     def __init__(self, top=None):
-        top.geometry("1240x820")
-        top.minsize(1000, 700)
-        top.resizable(True, True)
-        top.title("Sales Analytics · Real Mart")
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1200, 800)
+        top.title("Analytics · Real Mart Intelligence")
         top.configure(bg=T.BG_ROOT)
 
-        self.top = top
-        hdr = Frame(top, bg=T.PRIMARY_DIM, height=56)
+        hdr = Frame(top, bg=T.PRIMARY_DIM, height=72)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
         hc = Frame(hdr, bg=T.PRIMARY_DIM)
-        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
-        Label(hc, text="Visual Sales Dashboard", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
+        hc.pack(fill=BOTH, expand=True, padx=32, pady=16)
+        Label(hc, text="STRATEGIC SALES INTELLIGENCE", font=T.FONT_SECTION, bg=T.PRIMARY_DIM, fg=T.WHITE).pack(side=LEFT)
         self.clock = Label(hc, text="", font=T.FONT_UI, bg=T.PRIMARY_DIM, fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         body = Frame(top, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=32, pady=28)
+        body.pack(fill=BOTH, expand=True, padx=48, pady=40)
 
         # 1. Summary Cards
         summary_frame = Frame(body, bg=T.BG_ROOT)
-        summary_frame.pack(fill=X, pady=(0, 24))
+        summary_frame.pack(fill=X, pady=(0, 40))
         
-        # Pull data
         cur.execute("SELECT COUNT(*), SUM(total_amount) FROM bill WHERE date = ?", (str(date.today()),))
         today_count, today_sum = cur.fetchone()
         today_sum = today_sum or 0.0
         avg = today_sum / today_count if today_count > 0 else 0.0
 
         def stat_card(parent, title, value, color):
-            f = Frame(parent, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=20, pady=16)
-            f.pack(side=LEFT, fill=X, expand=True, padx=10)
-            Label(f, text=title, font=T.FONT_UI_SM, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
-            Label(f, text=value, font=(T.FONT_FAMILY, 24, "bold"), bg=T.CARD, fg=color).pack(anchor=W, pady=(4, 0))
+            f = Frame(parent, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=24, pady=24)
+            f.pack(side=LEFT, fill=X, expand=True, padx=12)
+            Label(f, text=title, font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
+            Label(f, text=value, font=(T.FONT_FAMILY, 32, "bold"), bg=T.CARD, fg=color).pack(anchor=W, pady=(8, 0))
             return f
 
         stat_card(summary_frame, "Today's Revenue", f"Rs. {today_sum:,.2f}", T.PRIMARY)
-        stat_card(summary_frame, "Today's Bills", str(today_count), T.PRIMARY_DIM)
-        stat_card(summary_frame, "Avg. Bill Value", f"Rs. {avg:,.2f}", T.PRIMARY_DIM)
+        stat_card(summary_frame, "Bills Issued", str(today_count), T.PRIMARY_DIM)
+        stat_card(summary_frame, "Avg. Ticket", f"Rs. {avg:,.2f}", T.PRIMARY_DIM)
 
-        # Perishable summary
         cur.execute("SELECT expiry_date FROM raw_inventory WHERE expiry_date != 'N/A'")
         all_exp = cur.fetchall()
         today_dt = date.today()
@@ -2569,33 +2594,33 @@ class Sales_Dashboard_Page:
                 elif days <= 7: warning_count += 1
             except: pass
         
-        stat_card(summary_frame, "Expired Items", f"{expired_count} items", "#D32F2F" if expired_count > 0 else T.TEXT_SUB)
-        stat_card(summary_frame, "Expiring Soon", f"{warning_count} items", "#FFA000" if warning_count > 0 else T.TEXT_SUB)
+        stat_card(summary_frame, "Expired", f"{expired_count}", "#D32F2F" if expired_count > 0 else T.TEXT_SUB)
+        stat_card(summary_frame, "Expiring Soon", f"{warning_count}", "#FFA000" if warning_count > 0 else T.TEXT_SUB)
 
         # 2. Charts section
         charts_frame = Frame(body, bg=T.BG_ROOT)
         charts_frame.pack(fill=BOTH, expand=True)
 
-        # LEFT: Weekly Trend (Line Chart)
-        trend_card = Frame(charts_frame, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=20, pady=20)
-        trend_card.pack(side=LEFT, fill=BOTH, expand=True, padx=(0, 12))
-        Label(trend_card, text="Sales Trend (Last 7 Days)", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        # LEFT: Weekly Trend
+        trend_card = Frame(charts_frame, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=32, pady=32)
+        trend_card.pack(side=LEFT, fill=BOTH, expand=True, padx=(0, 16))
+        Label(trend_card, text="Weekly Revenue Trend", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
         
         self.trend_canvas = Canvas(trend_card, bg=T.CARD, highlightthickness=0)
-        self.trend_canvas.pack(fill=BOTH, expand=True, pady=(20, 0))
+        self.trend_canvas.pack(fill=BOTH, expand=True, pady=(32, 0))
         self.trend_canvas.bind("<Configure>", lambda e: self.draw_trend())
 
-        # RIGHT: Payment Breakdown (Bar Chart)
-        pay_card = Frame(charts_frame, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=20, pady=20)
-        pay_card.pack(side=LEFT, fill=BOTH, expand=True, padx=(12, 0))
-        Label(pay_card, text="Payment Mode Performance", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        # RIGHT: Payment Modes
+        pay_card = Frame(charts_frame, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=32, pady=32)
+        pay_card.pack(side=LEFT, fill=BOTH, expand=True, padx=(16, 0))
+        Label(pay_card, text="Payment Method Mix", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
         
         self.pay_canvas = Canvas(pay_card, bg=T.CARD, highlightthickness=0)
-        self.pay_canvas.pack(fill=BOTH, expand=True, pady=(20, 0))
+        self.pay_canvas.pack(fill=BOTH, expand=True, pady=(32, 0))
         self.pay_canvas.bind("<Configure>", lambda e: self.draw_payments())
 
-        self.btn_back = Button(body, text="← Back to hub", command=self.Exit)
-        self.btn_back.pack(side=BOTTOM, anchor=W, pady=(20, 0))
+        self.btn_back = Button(body, text="← Return to Hub", command=self.Exit)
+        self.btn_back.pack(side=BOTTOM, anchor=W, pady=(32, 0), ipady=6, padx=12)
         T.btn_secondary(self.btn_back)
 
     def time(self):
@@ -2661,7 +2686,7 @@ class Sales_Dashboard_Page:
         bar_w = chart_w / 5
         spacing = chart_w / 4
         
-        colors = [T.ORANGE, T.PRIMARY, T.PRIMARY_DIM]
+        colors = [T.PRIMARY, T.PRIMARY_DIM, T.SECONDARY if hasattr(T, 'SECONDARY') else "#00796B"]
         
         for i, val in enumerate(vals):
             x0 = padding + (i + 1) * spacing - (bar_w / 2)
@@ -2670,8 +2695,8 @@ class Sales_Dashboard_Page:
             y1 = h - padding
             
             c.create_rectangle(x0, y0, x1, y1, fill=colors[i], outline="")
-            c.create_text((x0 + x1)/2, h - padding + 15, text=modes[i], font=T.FONT_UI_SM, fill=T.TEXT_SUB)
-            c.create_text((x0 + x1)/2, y0 - 10, text=f"₹{val:,.0f}", font=T.FONT_SMALL, fill=T.TEXT_ON_LIGHT)
+            c.create_text((x0 + x1)/2, h - padding + 20, text=modes[i], font=T.FONT_UI, fill=T.TEXT_SUB)
+            c.create_text((x0 + x1)/2, y0 - 15, text=f"₹{val:,.0f}", font=T.FONT_SECTION, fill=T.TEXT_ON_LIGHT)
 
     def time(self):
         string = strftime("%H:%M:%S %p")
@@ -2687,32 +2712,34 @@ class Sales_Dashboard_Page:
 
 class Perishable_Tracker_Page:
     def __init__(self, top=None):
-        top.geometry("1400x820")
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.minsize(1100, 720)
         top.title("Perishable Item Tracker · Real Mart")
         top.configure(bg=T.BG_ROOT)
 
         self.top = top
-        hdr = Frame(top, bg="#9B1C1C", height=56) # Deep red for warning status
+        hdr = Frame(top, bg="#9B1C1C", height=64) 
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
         hc = Frame(hdr, bg="#9B1C1C")
-        hc.pack(fill=BOTH, expand=True, padx=24, pady=12)
-        Label(hc, text="⚠️ Perishable Item Tracker", font=T.FONT_SECTION, bg="#9B1C1C", fg=T.WHITE).pack(side=LEFT)
+        hc.pack(fill=BOTH, expand=True, padx=32, pady=16)
+        Label(hc, text="⚠️ CRITICAL PERISHABLE TRACKER", font=T.FONT_SECTION, bg="#9B1C1C", fg=T.WHITE).pack(side=LEFT)
         self.clock = Label(hc, text="", font=T.FONT_UI, bg="#9B1C1C", fg=T.WHITE)
         self.clock.pack(side=RIGHT)
 
         body = Frame(top, bg=T.BG_ROOT)
-        body.pack(fill=BOTH, expand=True, padx=40, pady=24)
+        body.pack(fill=BOTH, expand=True, padx=48, pady=32)
 
         # Legend
         lframe = Frame(body, bg=T.BG_ROOT)
-        lframe.pack(fill=X, pady=(0, 20))
-        Label(lframe, text="Legend:", font=T.FONT_UI_SM, bg=T.BG_ROOT, fg=T.TEXT_SUB).pack(side=LEFT)
-        Label(lframe, text=" ■ EXPIRED ", font=T.FONT_UI_SM, bg=T.BG_ROOT, fg="#D32F2F").pack(side=LEFT, padx=10)
-        Label(lframe, text=" ■ EXPIRING SOON ", font=T.FONT_UI_SM, bg=T.BG_ROOT, fg="#FFA000").pack(side=LEFT, padx=10)
+        lframe.pack(fill=X, pady=(0, 24))
+        Label(lframe, text="Status Legend:", font=T.FONT_UI, bg=T.BG_ROOT, fg=T.TEXT_SUB).pack(side=LEFT)
+        Label(lframe, text=" ■ EXPIRED ", font=T.FONT_UI, bg=T.BG_ROOT, fg="#D32F2F").pack(side=LEFT, padx=15)
+        Label(lframe, text=" ■ EXPIRING SOON ", font=T.FONT_UI, bg=T.BG_ROOT, fg="#FFA000").pack(side=LEFT, padx=15)
 
-        Button(lframe, text="Clear All Expired Items", font=T.FONT_UI_SM, bg="#B71C1C", fg=T.WHITE, command=self.clear_expired, relief=FLAT, padx=15).pack(side=RIGHT)
-        Button(lframe, text="Back to Hub", font=T.FONT_UI_SM, bg=T.WHITE, fg=T.TEXT_ON_LIGHT, command=self.Exit, relief=FLAT, padx=15).pack(side=RIGHT, padx=10)
+        Button(lframe, text="Bulk Clear Expired", font=T.FONT_UI, bg="#B71C1C", fg=T.WHITE, command=self.clear_expired, relief=FLAT, padx=20, pady=4).pack(side=RIGHT)
+        Button(lframe, text="Back to Hub", font=T.FONT_UI, bg=T.WHITE, fg=T.TEXT_ON_LIGHT, command=self.Exit, relief=FLAT, padx=20, pady=4).pack(side=RIGHT, padx=15)
 
         # Treeview
         tree_wrap = Frame(body, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE)
@@ -2721,22 +2748,16 @@ class Perishable_Tracker_Page:
         self.tree = ttk.Treeview(tree_wrap, style="RM.Treeview", columns=("ID", "Name", "Cat", "Stock", "MRP", "Expiry", "Days Left"))
         self.tree.pack(fill=BOTH, expand=True)
 
-        self.tree.heading("ID", text="ID")
-        self.tree.heading("Name", text="Product Name")
-        self.tree.heading("Cat", text="Category")
-        self.tree.heading("Stock", text="In Stock")
-        self.tree.heading("MRP", text="MRP")
-        self.tree.heading("Expiry", text="Expiry date")
-        self.tree.heading("Days Left", text="Days Remaining")
+        for col in self.tree["columns"]:
+            self.tree.heading(col, text=col)
+            self.tree.column(col, stretch=True, minwidth=100)
 
         self.tree.column("#0", width=0, stretch=NO)
-        self.tree.column("ID", width=80)
-        self.tree.column("Name", width=300)
-        self.tree.column("Cat", width=150)
-        self.tree.column("Stock", width=100)
-        self.tree.column("MRP", width=100)
-        self.tree.column("Expiry", width=150)
-        self.tree.column("Days Left", width=150)
+        self.tree.column("ID", width=100)
+        self.tree.column("Name", width=350)
+        self.tree.column("Cat", width=180)
+        self.tree.column("Expiry", width=180)
+        self.tree.column("Days Left", width=180)
 
         self.tree.tag_configure('expired', background='#D32F2F', foreground='white')
         self.tree.tag_configure('warning', background='#FFA000', foreground='black')

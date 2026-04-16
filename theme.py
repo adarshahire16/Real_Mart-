@@ -5,8 +5,13 @@ Palette: forest greens, warm wood accents, soft citrus highlights — premium gr
 Legacy names ORANGE / ORANGE_* map to primary greens so existing screens keep working.
 """
 import sys
+import os
 import tkinter as tk
 from tkinter import ttk
+try:
+    from PIL import Image, ImageTk
+except ImportError:
+    Image = ImageTk = None
 
 
 def check_tkinter_or_exit():
@@ -56,14 +61,16 @@ BG_PANEL = "#EDE8E0"
 CARD = "#FFFFFF"
 CARD_SOFT = "#EEF2EC"
 
-# Primary = forest green (kept as ORANGE* for backward compatibility)
-PRIMARY = "#2E7D32"
-PRIMARY_LIGHT = "#4CAF50"
-PRIMARY_DIM = "#1B5E20"
-ACCENT_SUN = "#FFB74D"
-ACCENT_SUN_SOFT = "#FFF8E1"
-WOOD_BORDER = "#C9B896"
-WOOD_MUTED = "#8D6E63"
+# Primary = deep forest green (kept as ORANGE* for backward compatibility)
+PRIMARY = "#1B4332"
+PRIMARY_LIGHT = "#2D6A4F"
+PRIMARY_DIM = "#081C15"
+ACCENT_BOTANICAL = "#95D5B2"
+ACCENT_SAGE = "#D8F3DC"
+ACCENT_SUN = ACCENT_BOTANICAL
+ACCENT_SUN_SOFT = ACCENT_SAGE
+WOOD_BORDER = "#B7A99A"
+WOOD_MUTED = "#8E7D6A"
 
 ORANGE = PRIMARY
 ORANGE_HOVER = PRIMARY_LIGHT
@@ -108,14 +115,14 @@ def update_zoom(amount):
 
 def _refresh_fonts():
     global FONT_UI, FONT_UI_SM, FONT_BTN, FONT_SECTION, FONT_TITLE, FONT_HERO, FONT_SMALL, FONT_MONO
-    FONT_UI = (FONT_FAMILY, 10 + ZOOM_FACTOR)
-    FONT_UI_SM = (FONT_FAMILY, 9 + ZOOM_FACTOR)
-    FONT_BTN = (FONT_FAMILY, 10 + ZOOM_FACTOR, "bold")
-    FONT_SECTION = (FONT_FAMILY, 11 + ZOOM_FACTOR, "bold")
-    FONT_TITLE = (FONT_FAMILY, 22 + ZOOM_FACTOR, "bold")
-    FONT_HERO = (FONT_FAMILY, 32 + ZOOM_FACTOR, "bold")
-    FONT_SMALL = (FONT_FAMILY, 8 + ZOOM_FACTOR)
-    FONT_MONO = ("Consolas", 10 + ZOOM_FACTOR)
+    FONT_UI = (FONT_FAMILY, 12 + ZOOM_FACTOR)
+    FONT_UI_SM = (FONT_FAMILY, 10 + ZOOM_FACTOR)
+    FONT_BTN = (FONT_FAMILY, 11 + ZOOM_FACTOR, "bold")
+    FONT_SECTION = (FONT_FAMILY, 14 + ZOOM_FACTOR, "bold")
+    FONT_TITLE = (FONT_FAMILY, 28 + ZOOM_FACTOR, "bold")
+    FONT_HERO = (FONT_FAMILY, 44 + ZOOM_FACTOR, "bold")
+    FONT_SMALL = (FONT_FAMILY, 9 + ZOOM_FACTOR)
+    FONT_MONO = ("Consolas", 11 + ZOOM_FACTOR)
 
 _refresh_fonts()
 
@@ -135,7 +142,7 @@ def setup_ttk(master):
         background=CARD,
         fieldbackground=CARD,
         foreground=TEXT_ON_LIGHT,
-        rowheight=30,
+        rowheight=40,
         font=FONT_UI,
     )
     s.configure(
@@ -265,15 +272,40 @@ def header_bar(parent, title, right_widget=None):
 
 
 def accent_strip(parent):
-    """Thin accent under headers."""
-    f = tk.Frame(parent, bg=ACCENT_SUN, height=3)
+    """Thin botanical accent under headers."""
+    f = tk.Frame(parent, bg=PRIMARY_LIGHT, height=3)
     f.pack(fill=tk.X)
     return f
 
 
-def bind_hover(widget, enter_bg, leave_bg, enter_fg=None, leave_fg=None):
-    """Subtle hover (tkinter has no CSS transitions; instant feedback only)."""
+def load_image(filename, size=None):
+    """Safe image loader with optional resizing (requires PIL)."""
+    path = os.path.join("images", filename)
+    if not os.path.exists(path):
+        return None
+    try:
+        if Image and ImageTk:
+            img = Image.open(path)
+            if size:
+                img = img.resize(size, Image.Resampling.LANCZOS)
+            return ImageTk.PhotoImage(img)
+        else:
+            # Fallback to native Tkinter PhotoImage (no resizing, only PNG/GIF)
+            return tk.PhotoImage(file=path)
+    except Exception as e:
+        print(f"Error loading {filename}: {e}")
+        return None
 
+
+def apply_background(widget, image_name, opacity=0.1):
+    """Applies an image as a background to a label or canvas (simulated)."""
+    # Note: True transparency is difficult in Tkinter; usually we use a flat color
+    # or a dedicated label placed behind everything.
+    pass
+
+
+def bind_hover(widget, enter_bg, leave_bg, enter_fg=None, leave_fg=None):
+    """Subtle hover feedback."""
     def on_enter(_):
         widget.configure(bg=enter_bg)
         if enter_fg is not None:
@@ -283,9 +315,6 @@ def bind_hover(widget, enter_bg, leave_bg, enter_fg=None, leave_fg=None):
         widget.configure(bg=leave_bg)
         if leave_fg is not None:
             widget.configure(fg=leave_fg)
-
-    widget.bind("<Enter>", on_enter)
-    widget.bind("<Leave>", on_leave)
 
     widget.bind("<Enter>", on_enter)
     widget.bind("<Leave>", on_leave)

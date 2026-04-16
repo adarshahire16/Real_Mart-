@@ -52,7 +52,7 @@ def maybe_relaunch_this_script():
 
 maybe_relaunch_this_script()
 
-print("🛒 Real Mart - Launching POS...")
+print("Real Mart - Launching POS...")
 
 import tkinter as tk
 from tkinter import messagebox
@@ -64,7 +64,8 @@ T.check_tkinter_or_exit()
 
 
 main = tk.Tk()
-main.geometry("1100x700")
+main.geometry("1920x1080")
+main.state('zoomed')
 main.title("Real Mart")
 main.resizable(True, True)
 T.style_root(main)
@@ -96,40 +97,69 @@ def adm():
 
 
 
+# —— Layout Elements ——
+img_refs = {}
+
 def build_main_menu(main):
     # —— Layout ——
     outer = tk.Frame(main, bg=T.BG_ROOT)
     outer.pack(fill=tk.BOTH, expand=True)
+
+    # Asset loading
+    hero_img = T.load_image("hero_green.png", size=(580, 700))
+    leaf_ico = T.load_image("leaf_icon.png", size=(64, 64))
+    img_refs['hero'] = hero_img
+    img_refs['leaf'] = leaf_ico
+
+    # Left Branding / Splash
+    side_frame = tk.Frame(outer, bg=T.PRIMARY_DIM, width=480)
+    side_frame.pack(side=tk.LEFT, fill=tk.Y)
+    side_frame.pack_propagate(False)
+
+    if hero_img:
+        lbl_hero = tk.Label(side_frame, image=hero_img, bg=T.PRIMARY_DIM)
+        lbl_hero.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
     
-    hero = tk.Frame(outer, bg=T.ORANGE, height=8)
-    hero.pack(fill=tk.X)
-    
-    content = tk.Frame(outer, bg=T.BG_ROOT)
-    content.pack(fill=tk.BOTH, expand=True, padx=48, pady=40)
+    # Overlay on side_frame
+    overlay = tk.Frame(side_frame, bg="#000000") # Tiny shadow-ish thing
+    # Real Mart Text on side
+    tk.Label(
+        side_frame,
+        text="REAL\nMART",
+        font=(T.FONT_FAMILY, 48, "bold"),
+        bg=T.PRIMARY_DIM,
+        fg=T.WHITE,
+        justify=tk.LEFT
+    ).place(x=40, y=60)
     
     tk.Label(
+        side_frame,
+        text="Premium Retail Management",
+        font=T.FONT_UI,
+        bg=T.PRIMARY_DIM,
+        fg=T.ACCENT_BOTANICAL
+    ).place(x=40, y=190)
+
+    # Right Content Area
+    content = tk.Frame(outer, bg=T.BG_ROOT)
+    content.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=60, pady=40)
+    
+    # Header in content
+    tk.Label(
         content,
-        text="REAL MART",
-        font=T.FONT_HERO,
+        text="Welcome back,",
+        font=T.FONT_SECTION,
         bg=T.BG_ROOT,
-        fg=T.PRIMARY_DIM,
+        fg=T.TEXT_MUTED,
     ).pack(anchor=tk.W)
     
     tk.Label(
         content,
-        text="A calm, modern checkout for fresh retail.",
-        font=T.FONT_UI,
+        text="Choose Workspace",
+        font=T.FONT_HERO,
         bg=T.BG_ROOT,
-        fg=T.TEXT_MUTED,
-    ).pack(anchor=tk.W, pady=(8, 4))
-    
-    tk.Label(
-        content,
-        text="Choose your workspace",
-        font=T.FONT_SECTION,
-        bg=T.BG_ROOT,
-        fg=T.PRIMARY_LIGHT,
-    ).pack(anchor=tk.W, pady=(28, 20))
+        fg=T.PRIMARY_DIM,
+    ).pack(anchor=tk.W, pady=(4, 40))
     
     card = tk.Frame(
         content,
@@ -166,9 +196,9 @@ def build_main_menu(main):
         left_col,
         text="  Open billing  →",
         command=emp,
-        bg=T.ORANGE,
+        bg=T.PRIMARY,
         fg=T.WHITE,
-        activebackground=T.ORANGE_HOVER,
+        activebackground=T.PRIMARY_LIGHT,
         activeforeground=T.WHITE,
         relief="flat",
         cursor="hand2",
@@ -177,7 +207,7 @@ def build_main_menu(main):
         pady=14,
     )
     b_staff.pack(anchor=tk.W)
-    T.bind_hover(b_staff, T.ORANGE_HOVER, T.ORANGE)
+    T.bind_hover(b_staff, T.PRIMARY_LIGHT, T.PRIMARY)
     
     tk.Frame(inner, bg=T.WOOD_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y, padx=8)
     
@@ -203,9 +233,9 @@ def build_main_menu(main):
         right_col,
         text="  Open admin  →",
         command=adm,
-        bg=T.ORANGE,
+        bg=T.PRIMARY,
         fg=T.WHITE,
-        activebackground=T.ORANGE_HOVER,
+        activebackground=T.PRIMARY_LIGHT,
         activeforeground=T.WHITE,
         relief="flat",
         cursor="hand2",
@@ -214,8 +244,13 @@ def build_main_menu(main):
         pady=14,
     )
     b_admin.pack(anchor=tk.W)
-    T.bind_hover(b_admin, T.ORANGE_HOVER, T.ORANGE)
+    T.bind_hover(b_admin, T.PRIMARY_LIGHT, T.PRIMARY)
     
+    # Bottom Decoration
+    if leaf_ico:
+        l_icon = tk.Label(content, image=leaf_ico, bg=T.BG_ROOT)
+        l_icon.place(relx=1.0, rely=1.0, x=-20, y=-60, anchor=tk.SE)
+
     footer = tk.Frame(content, bg=T.BG_ROOT)
     footer.pack(fill=tk.X, side=tk.BOTTOM, pady=(16, 0))
     tk.Label(

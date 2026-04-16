@@ -334,69 +334,97 @@ def login(Event=None):
         messagebox.showerror("Error", "Incorrect username or password.")
         page1.entry2.delete(0, END)
 
-
-
 def logout():
-    exitt()
+    sure = messagebox.askyesno("End Shift", "Are you sure you want to end your shift?")
+    if sure:
+        for widget in root.winfo_children():
+            widget.destroy()
+        global page1
+        page1 = login_page(root)
+
+# asset storage
+img_refs = {}
 
 class login_page:
     def __init__(self, top=None):
-        top.geometry("1000x580")
-        top.title("Real Mart - POS")
-        top.minsize(900, 560)
+        top.geometry("1920x1080")
+        top.state('zoomed')
+        top.title("Real Mart Staff · Secure Entry")
+        top.minsize(1000, 640)
 
         wrap = Frame(root, bg=T.BG_ROOT)
         wrap.place(relx=0, rely=0, relwidth=1, relheight=1)
 
-        bar = Frame(wrap, bg=T.ORANGE, height=6)
-        bar.pack(fill=X)
+        # Asset loading
+        hero_img = T.load_image("hero_green.png", size=(680, 820))
+        img_refs['emp_login'] = hero_img
 
-        center = Frame(wrap, bg=T.BG_ROOT)
-        center.pack(expand=True, fill=BOTH)
+        # Left Column (Hero)
+        left_side = Frame(wrap, bg=T.PRIMARY_DIM, width=640)
+        left_side.pack(side=LEFT, fill=Y)
+        left_side.pack_propagate(False)
+
+        if hero_img:
+            lbl_bg = Label(left_side, image=hero_img, bg=T.PRIMARY_DIM)
+            lbl_bg.place(relx=0.5, rely=0.5, anchor=CENTER)
+        
+        Label(
+            left_side,
+            text="RETAIL\nTERMINAL",
+            font=(T.FONT_FAMILY, 54, "bold"),
+            bg=T.PRIMARY_DIM,
+            fg=T.WHITE,
+            justify=LEFT
+        ).place(x=60, y=100)
+
+        # Right Column
+        right_side = Frame(wrap, bg=T.BG_ROOT)
+        right_side.pack(side=LEFT, fill=BOTH, expand=True)
 
         card = Frame(
-            center,
+            right_side,
             bg=T.CARD,
-            highlightthickness=2,
-            highlightbackground=T.ORANGE,
-            padx=48,
-            pady=44,
+            highlightthickness=1,
+            highlightbackground=T.BORDER_SUBTLE,
+            padx=60,
+            pady=56,
         )
         card.place(relx=0.5, rely=0.5, anchor=CENTER)
 
         Label(
             card,
-            text="Staff sign in",
+            text="Employee Portal",
             font=T.FONT_TITLE,
             bg=T.CARD,
             fg=T.TEXT_ON_LIGHT,
         ).pack(anchor=W)
         Label(
             card,
-            text="Enter your employee ID and password to open the POS.",
-            font=T.FONT_UI_SM,
+            text="Sign in to your station to begin your shift.",
+            font=T.FONT_UI,
             bg=T.CARD,
             fg=T.TEXT_SUB,
-        ).pack(anchor=W, pady=(6, 28))
+        ).pack(anchor=W, pady=(8, 40))
 
-        Label(card, text="Employee ID", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
-        self.entry1 = Entry(card, textvariable=user, width=36)
-        self.entry1.pack(anchor=W, pady=(6, 16), ipady=8)
+        Label(card, text="STAFF ID", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        self.entry1 = Entry(card, textvariable=user, width=40, font=(T.FONT_FAMILY, 12))
+        self.entry1.pack(anchor=W, pady=(8, 20), ipady=12)
         T.entry_light(self.entry1)
 
-        Label(card, text="Password", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
-        self.entry2 = Entry(card, textvariable=passwd, show="*", width=36)
-        self.entry2.pack(anchor=W, pady=(6, 28), ipady=8)
+        Label(card, text="PASSWORD", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        self.entry2 = Entry(card, textvariable=passwd, show="*", width=40, font=(T.FONT_FAMILY, 12))
+        self.entry2.pack(anchor=W, pady=(8, 40), ipady=12)
         T.entry_light(self.entry2)
 
-        self.button1 = Button(card, text="Sign in", command=login)
-        self.button1.pack(anchor=W, fill=X, ipady=12)
+        self.button1 = Button(card, text="Access Terminal", command=login)
+        self.button1.pack(anchor=W, fill=X, ipady=16)
         T.btn_primary(self.button1)
-        act_row = Frame(card, bg=T.CARD)
-        act_row.pack(anchor=W, fill=X, pady=(16, 0))
         
-        self.btn_back = Button(act_row, text="← Back to Main", command=lambda: exit_to_main() if exit_to_main else None)
-        self.btn_back.pack(side=LEFT, ipady=4)
+        act_row = Frame(card, bg=T.CARD)
+        act_row.pack(anchor=W, fill=X, pady=(24, 0))
+        
+        self.btn_back = Button(act_row, text="← Main Menu", command=lambda: exit_to_main() if exit_to_main else None)
+        self.btn_back.pack(side=LEFT)
         T.btn_ghost(self.btn_back)
         
 
@@ -467,10 +495,10 @@ class bill_window:
 
     def _init_ui(self, top):
         self.root = top
-        top.geometry("1580x920")
-        top.minsize(1220, 780)
+        top.geometry("1800x980")
+        top.minsize(1280, 800)
         top.resizable(True, True)
-        top.title("Real Mart · Point of sale")
+        top.title("Real Mart · Smart Terminal POS")
         T.style_root(top)
 
         # Initialize variables
@@ -505,17 +533,17 @@ class bill_window:
         self._qr_timer_val = 0
         self.current_bill_no = random_bill_number(8)
 
-        hdr = Frame(top, bg=T.ORANGE, height=48)
+        hdr = Frame(top, bg=T.PRIMARY_DIM, height=64)
         hdr.pack(fill=X)
         hdr.pack_propagate(False)
-        h_inner = Frame(hdr, bg=T.ORANGE)
-        h_inner.pack(fill=BOTH, expand=True, padx=16, pady=6)
+        h_inner = Frame(hdr, bg=T.PRIMARY_DIM)
+        h_inner.pack(fill=BOTH, expand=True, padx=32, pady=16)
 
         self.message = Label(
             h_inner,
-            text=f"Logged in as: {username}",
-            font=T.FONT_UI,
-            bg=T.ORANGE,
+            text=f"TERMINAL {self.current_bill_no} · {username.upper()}",
+            font=T.FONT_SECTION,
+            bg=T.PRIMARY_DIM,
             fg=T.WHITE,
         )
         self.message.pack(side=LEFT)
@@ -524,15 +552,16 @@ class bill_window:
             h_inner,
             text="",
             font=T.FONT_UI,
-            bg=T.ORANGE,
+            bg=T.PRIMARY_DIM,
             fg=T.WHITE,
         )
-        self.clock.pack(side=RIGHT, padx=(12, 8))
+        self.clock.pack(side=RIGHT, padx=(20, 10))
 
-        self.button1 = Button(h_inner, text="Logout", command=logout)
+        self.button1 = Button(h_inner, text="End Shift", command=logout)
         self.button1.pack(side=RIGHT)
         T.btn_secondary(self.button1)
-        self.button1.configure(bg=T.CARD, fg=T.PRIMARY_DIM)
+        self.button1.configure(bg=T.CARD, fg=T.PRIMARY_DIM, padx=20)
+        
         def z_out():
             T.update_zoom(-1)
             T.setup_ttk(top)
@@ -548,67 +577,59 @@ class bill_window:
             page2 = bill_window(top)
             page2.time()
             
-        z2 = Button(h_inner, text="+", command=z_in, width=2)
-        z2.pack(side=RIGHT, padx=(0,4))
+        z2 = Button(h_inner, text="+", command=z_in, width=3)
+        z2.pack(side=RIGHT, padx=(0,10))
         T.btn_secondary(z2)
-        z1 = Button(h_inner, text="-", command=z_out, width=2)
-        z1.pack(side=RIGHT, padx=(4,2))
+        z1 = Button(h_inner, text="-", command=z_out, width=3)
+        z1.pack(side=RIGHT, padx=(10,4))
         T.btn_secondary(z1)
     
 
-        # --- REVERT: Reliable 3-Column Static Layout ---
-        main = Frame(top, bg=T.BG_ROOT, padx=10, pady=6)
+        main = Frame(top, bg=T.BG_ROOT, padx=24, pady=20)
         main.pack(fill=BOTH, expand=True)
         
-        left = Frame(main, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=12, pady=12)
-        left.pack(side=LEFT, fill=Y, padx=(0, 10))
+        left = Frame(main, bg=T.CARD, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE, padx=24, pady=24)
+        left.pack(side=LEFT, fill=Y, padx=(0, 20))
         left.pack_propagate(False)
-        left.configure(width=480)
+        left.configure(width=520)
 
-        Label(left, text="Build the cart", font=T.FONT_TITLE, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
-        Label(left, text="Category → product → quantity", font=T.FONT_UI_SM, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W, pady=(4, 12))
+        Label(left, text="Cart Builder", font=T.FONT_TITLE, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        Label(left, text="Quick-add products to line items.", font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W, pady=(4, 24))
 
-        text_font = T.FONT_UI_SM
+        text_font = T.FONT_UI
         biller.option_add("*TCombobox*Listbox.font", text_font)
-        biller.option_add("*TCombobox*Listbox.selectBackground", T.ORANGE)
-
-        text_font = (T.FONT_FAMILY, 11)
-        biller.option_add("*TCombobox*Listbox.font", text_font)
-        biller.option_add("*TCombobox*Listbox.selectBackground", T.ORANGE)
-
-        Label(left, text="Category", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        Label(left, text="Department / Category", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
         self.combo1 = ttk.Combobox(left, width=60, state="readonly", style="RM.TCombobox", font=text_font)
-        self.combo1.pack(fill=X, pady=(4, 20))
+        self.combo1.pack(fill=X, pady=(8, 24), ipady=6)
 
-        Label(left, text="Product", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        Label(left, text="Select Product", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
         self.combo3 = ttk.Combobox(left, width=60, state="disabled", style="RM.TCombobox", font=text_font)
-        self.combo3.pack(fill=X, pady=(4, 20))
+        self.combo3.pack(fill=X, pady=(8, 24), ipady=6)
 
-        Label(left, text="Quantity", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
+        Label(left, text="Quantity to Add", font=T.FONT_SECTION, bg=T.CARD, fg=T.TEXT_ON_LIGHT).pack(anchor=W)
         self.entry4 = ttk.Entry(left, width=60, state="disabled", style="RM.TEntry", font=text_font)
-        self.entry4.pack(fill=X, pady=(4, 16))
+        self.entry4.pack(fill=X, pady=(8, 20), ipady=6)
         self.entry4.bind("<Return>", lambda e: self.add_to_cart())
 
         self.qty_label = Label(
             left,
             text="",
-            font=T.FONT_UI_SM,
+            font=T.FONT_UI,
             bg=T.CARD,
-            fg=T.ORANGE,
+            fg=T.PRIMARY_LIGHT,
             anchor=W,
         )
-        self.qty_label.pack(anchor=W, pady=(0, 10))
+        self.qty_label.pack(anchor=W, pady=(0, 16))
 
         row_btns = Frame(left, bg=T.CARD)
-        row_btns.pack(fill=X, pady=(6, 0))
-        self.button7 = Button(row_btns, text="Add to cart", command=self.add_to_cart)
-        self.button7.pack(side=LEFT, padx=(0, 6))
+        row_btns.pack(fill=X, pady=(8, 0))
+        self.button7 = Button(row_btns, text="+ Add to cart", command=self.add_to_cart)
+        self.button7.pack(side=LEFT, padx=(0, 8), ipady=4, expand=True, fill=X)
         T.btn_primary(self.button7)
         self.button9 = Button(row_btns, text="Remove", command=self.remove_product)
-        self.button9.pack(side=LEFT, padx=(0, 6))
+        self.button9.pack(side=LEFT, padx=(0, 8), ipady=4)
         T.btn_secondary(self.button9)
-        self.button9.configure(padx=8, pady=6)
-        self.button8 = Button(row_btns, text="Reset pick", command=self.clear_selection)
+        self.button8 = Button(row_btns, text="Reset", command=self.clear_selection)
         self.button8.pack(side=LEFT)
         T.btn_ghost(self.button8)
         self.button8.configure(bg=T.CARD, fg=T.TEXT_SUB)
@@ -621,48 +642,51 @@ class bill_window:
         self.combo1.set("") 
 
         center = Frame(main, bg=T.BG_ROOT)
-        center.pack(side=LEFT, fill=BOTH, expand=True, padx=(0, 12))
+        center.pack(side=LEFT, fill=BOTH, expand=True, padx=(0, 20))
+        center.configure(width=520)
+        center.pack_propagate(False)
         
         right = Frame(main, bg=T.BG_ROOT, highlightthickness=1, highlightbackground=T.BORDER_SUBTLE)
         right.pack(side=LEFT, fill=BOTH, expand=True)
 
-        search_row = Frame(center, bg=T.CARD, padx=12, pady=10)
-        search_row.pack(side=TOP, fill=X, pady=(0, 8))
+        search_row = Frame(center, bg=T.CARD, padx=24, pady=20)
+        search_row.pack(side=TOP, fill=X, pady=(0, 16))
         Label(
             search_row,
-            text="Find existing bill",
+            text="Query Bill Archive",
             font=T.FONT_SECTION,
             bg=T.CARD,
             fg=T.TEXT_ON_LIGHT,
         ).pack(anchor=W)
         sr = Frame(search_row, bg=T.CARD)
-        sr.pack(fill=X, pady=(8, 0))
+        sr.pack(fill=X, pady=(12, 0))
         self.entry3 = Entry(sr, textvariable=cust_search_bill, width=28)
-        self.entry3.pack(side=LEFT, padx=(0, 10), ipady=6)
+        self.entry3.pack(side=LEFT, padx=(0, 12), ipady=10)
         T.entry_light(self.entry3)
-        self.button2 = Button(sr, text="Search", command=self.search_bill)
+        self.button2 = Button(sr, text="Fetch", command=self.search_bill)
         self.button2.pack(side=LEFT)
         T.btn_primary(self.button2)
 
-        cust_card = Frame(center, bg=T.CARD, padx=12, pady=10)
-        cust_card.pack(side=TOP, fill=X, pady=(0, 8))
+        cust_card = Frame(center, bg=T.CARD, padx=24, pady=20)
+        cust_card.pack(side=TOP, fill=X, pady=(0, 16))
         Label(
             cust_card,
-            text="Customer",
+            text="Customer Profile",
             font=T.FONT_SECTION,
             bg=T.CARD,
             fg=T.TEXT_ON_LIGHT,
         ).pack(anchor=W)
         grid_c = Frame(cust_card, bg=T.CARD)
-        grid_c.pack(fill=X, pady=(10, 0))
-        Label(grid_c, text="Name", font=T.FONT_UI_SM, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
-        self.entry1 = Entry(grid_c, textvariable=cust_name, width=60, font=(T.FONT_FAMILY, 11))
-        self.entry1.pack(anchor=W, pady=(4, 12), ipady=12, fill=X)
+        grid_c.pack(fill=X, pady=(16, 0))
+        
+        Label(grid_c, text="Full Name", font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
+        self.entry1 = Entry(grid_c, textvariable=cust_name, width=60, font=(T.FONT_FAMILY, 12))
+        self.entry1.pack(anchor=W, pady=(6, 16), ipady=12, fill=X)
         T.entry_light(self.entry1)
         
-        Label(grid_c, text="Phone number", font=T.FONT_UI_SM, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
-        self.entry2 = Entry(grid_c, textvariable=cust_num, width=60, font=(T.FONT_FAMILY, 11))
-        self.entry2.pack(anchor=W, pady=(4, 0), ipady=12, fill=X)
+        Label(grid_c, text="Mobile Contact", font=T.FONT_UI, bg=T.CARD, fg=T.TEXT_SUB).pack(anchor=W)
+        self.entry2 = Entry(grid_c, textvariable=cust_num, width=60, font=(T.FONT_FAMILY, 12))
+        self.entry2.pack(anchor=W, pady=(6, 0), ipady=12, fill=X)
         T.entry_light(self.entry2)
 
         preview = Frame(
@@ -670,95 +694,89 @@ class bill_window:
             bg=T.CARD_SOFT,
             highlightthickness=1,
             highlightbackground=T.BORDER_SUBTLE,
-            padx=12,
-            pady=10,
+            padx=24,
+            pady=20,
         )
-        preview.pack(side=TOP, fill=X, pady=(0, 8))
+        preview.pack(side=TOP, fill=X, pady=(0, 16))
         Label(
             preview,
-            text="Receipt header",
+            text="Active Metadata",
             font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
             fg=T.TEXT_ON_LIGHT,
         ).pack(anchor=W)
         pv = Frame(preview, bg=T.CARD_SOFT)
-        pv.pack(fill=X, pady=(8, 0))
-        Label(pv, text="Customer", font=T.FONT_UI_SM, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=0, column=0, sticky=W)
+        pv.pack(fill=X, pady=(12, 0))
+        Label(pv, text="Customer", font=T.FONT_UI, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=0, column=0, sticky=W)
         Label(
             pv,
             textvariable=self.preview_name,
-            font=T.FONT_UI,
+            font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
             fg=T.TEXT_ON_LIGHT,
-        ).grid(row=1, column=0, sticky=W, padx=(0, 40))
-        Label(pv, text="Phone", font=T.FONT_UI_SM, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=0, column=1, sticky=W)
+        ).grid(row=1, column=0, sticky=W, padx=(0, 60))
+        Label(pv, text="Phone", font=T.FONT_UI, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=0, column=1, sticky=W)
         Label(
             pv,
             textvariable=self.preview_phone,
-            font=T.FONT_UI,
+            font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
             fg=T.TEXT_ON_LIGHT,
         ).grid(row=1, column=1, sticky=W)
-        Label(pv, text="Bill #", font=T.FONT_UI_SM, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=2, column=0, sticky=W, pady=(8, 0))
+        Label(pv, text="Bill Number", font=T.FONT_UI, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=2, column=0, sticky=W, pady=(12, 0))
         Label(
             pv,
             textvariable=self.preview_bill,
-            font=T.FONT_UI,
+            font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
-            fg=T.ORANGE,
+            fg=T.PRIMARY,
         ).grid(row=3, column=0, sticky=W)
-        Label(pv, text="Date", font=T.FONT_UI_SM, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=2, column=1, sticky=W, pady=(8, 0))
+        Label(pv, text="Issuance Date", font=T.FONT_UI, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=2, column=1, sticky=W, pady=(12, 0))
         Label(
             pv,
             textvariable=self.preview_date,
-            font=T.FONT_UI,
+            font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
             fg=T.TEXT_ON_LIGHT,
         ).grid(row=3, column=1, sticky=W)
-        Label(pv, text="Payment", font=T.FONT_UI_SM, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=4, column=0, sticky=W, pady=(8, 0))
+        Label(pv, text="Settlement", font=T.FONT_UI, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=4, column=0, sticky=W, pady=(12, 0))
         Label(
             pv,
             textvariable=self.preview_payment,
-            font=T.FONT_UI,
+            font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
             fg=T.TEXT_ON_LIGHT,
         ).grid(row=5, column=0, sticky=W)
-        Label(pv, text="Bill time", font=T.FONT_UI_SM, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=4, column=1, sticky=W, pady=(8, 0))
+        Label(pv, text="Time", font=T.FONT_UI, bg=T.CARD_SOFT, fg=T.TEXT_SUB).grid(row=4, column=1, sticky=W, pady=(12, 0))
         Label(
             pv,
             textvariable=self.preview_time,
-            font=T.FONT_UI,
+            font=T.FONT_SECTION,
             bg=T.CARD_SOFT,
-            fg=T.ORANGE,
+            fg=T.PRIMARY,
         ).grid(row=5, column=1, sticky=W)
 
         cart_lab = Label(
             right,
-            text="Line items",
+            text="Cart Line Items",
             font=T.FONT_SECTION,
             bg=T.BG_ROOT,
             fg=T.TEXT_ON_LIGHT,
             anchor=W,
         )
-        cart_lab.pack(side=TOP, fill=X, pady=(0, 2))
+        cart_lab.pack(side=TOP, fill=X, pady=(0, 6))
 
-        style = ttk.Style()
-        style.theme_use("default")
-        style.configure("Treeview", background=T.CARD, foreground=T.TEXT_ON_LIGHT, rowheight=28, fieldbackground=T.CARD, borderwidth=0, font=T.FONT_UI_SM)
-        style.map("Treeview", background=[("selected", T.ORANGE)])
-        style.configure("Treeview.Heading", background=T.CARD_SOFT, foreground=T.TEXT_SUB, font=T.FONT_SECTION)
+        self.tree = ttk.Treeview(right, columns=("Product", "Qty", "Price", "Total"), show="headings", height=12, selectmode="browse")
+        self.tree.pack(side=TOP, fill=BOTH, expand=True, pady=(0, 8))
         
-        self.tree = ttk.Treeview(right, columns=("Product", "Qty", "Price", "Total"), show="headings", height=8, selectmode="browse")
-        self.tree.pack(side=TOP, fill=BOTH, expand=True, pady=(0, 4))
-        self.tree.heading("Product", text="Product Name", anchor=W)
-        self.tree.heading("Qty", text="Qty", anchor=W)
-        self.tree.heading("Price", text="Unit Price", anchor=W)
-        self.tree.heading("Total", text="Total (Rs.)", anchor=W)
+        for col in self.tree["columns"]:
+            self.tree.heading(col, text=col.upper(), anchor=W)
+            self.tree.column(col, stretch=True, minwidth=80)
 
-        self.tree.column("Product", anchor=W, width=220)
-        self.tree.column("Qty", anchor=E, width=60)
-        self.tree.column("Price", anchor=E, width=100)
-        self.tree.column("Total", anchor=E, width=120)
+        self.tree.column("Product", anchor=W, width=320)
+        self.tree.column("Qty", anchor=E, width=80)
+        self.tree.column("Price", anchor=E, width=120)
+        self.tree.column("Total", anchor=E, width=140)
         
         # Grand Total Display
         self.total_label = Label(
@@ -1077,7 +1095,7 @@ class bill_window:
         if results:
             self.qty_label.configure(
                 text="In stock: {}".format(results[0]),
-                fg=T.ORANGE,
+                fg=T.PRIMARY,
                 bg=T.CARD,
             )
         else:
